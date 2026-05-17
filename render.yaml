@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: fakenewsdetector
+    env: python
+    buildCommand: "pip install -r requirements.txt && python scrape_news.py && python model.py"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: NEWS_API_KEY
+        value: your_newsapi_key_here

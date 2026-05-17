@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fake News Detector</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f5f7fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    header { text-align: center; margin-bottom: 32px; }
+    .logo { font-size: 2rem; margin-bottom: 8px; }
+    h1 { font-size: 1.8rem; font-weight: 700; color: #1a1a2e; }
+    h1 span { color: #2563eb; }
+    .subtitle { color: #6b7280; font-size: 0.9rem; margin-top: 6px; }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+      padding: 32px;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 9px 6px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #6b7280;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: #fff;
+      color: #2563eb;
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 8px; }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: #f9fafb;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      color: #1a1a2e;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      padding: 14px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      line-height: 1.6;
+    }
+
+    textarea:focus { border-color: #2563eb; background: #fff; }
+    textarea::placeholder { color: #9ca3af; }
+
+    .upload-area {
+      border: 2px dashed #d1d5db;
+      border-radius: 10px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #f9fafb;
+    }
+
+    .upload-area:hover, .upload-area.dragover { border-color: #2563eb; background: #eff6ff; }
+    .upload-icon { font-size: 2rem; margin-bottom: 10px; }
+    .upload-area p { color: #6b7280; font-size: 0.85rem; }
+    .upload-area strong { color: #2563eb; }
+    #fileInput { display: none; }
+    .file-selected { margin-top: 10px; font-size: 0.82rem; color: #16a34a; font-weight: 500; }
+
+    .search-wrap { display: flex; gap: 10px; }
+
+    .search-input {
+      flex: 1;
+      background: #f9fafb;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      color: #1a1a2e;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus { border-color: #2563eb; background: #fff; }
+    .search-input::placeholder { color: #9ca3af; }
+
+    .search-btn {
+      padding: 12px 20px;
+      background: #2563eb;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .search-btn:hover { background: #1d4ed8; }
+    .search-btn:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    .news-results { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+
+    .news-item {
+      border: 1.5px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      background: #f9fafb;
+    }
+
+    .news-item.fake { border-color: #fca5a5; background: #fff5f5; }
+    .news-item.real { border-color: #86efac; background: #f0fdf4; }
+
+    .news-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+
+    .news-title { font-size: 0.88rem; font-weight: 600; color: #1a1a2e; line-height: 1.4; flex: 1; }
+    .news-title a { color: #1a1a2e; text-decoration: none; }
+    .news-title a:hover { color: #2563eb; }
+
+    .news-badge { font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+    .news-badge.fake { background: #fee2e2; color: #dc2626; }
+    .news-badge.real { background: #dcfce7; color: #16a34a; }
+
+    .news-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #6b7280; margin-bottom: 6px; }
+    .news-desc { font-size: 0.8rem; color: #6b7280; line-height: 1.5; }
+
+    .confidence-mini { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .bar-bg-mini { flex: 1; background: #e5e7eb; border-radius: 99px; height: 5px; overflow: hidden; }
+    .bar-fill-mini { height: 100%; border-radius: 99px; transition: width 1s ease; }
+    .fake .bar-fill-mini { background: #ef4444; }
+    .real .bar-fill-mini { background: #22c55e; }
+    .conf-text { font-size: 0.75rem; font-weight: 600; color: #374151; white-space: nowrap; }
+
+    .btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px;
+      background: #2563eb;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn:hover { background: #1d4ed8; }
+    .btn:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    .loading { text-align: center; padding: 16px; font-size: 0.88rem; color: #6b7280; display: none; }
+
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid #e5e7eb;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .error-msg {
+      color: #dc2626; font-size: 0.85rem; margin-top: 10px; display: none;
+      padding: 10px 14px; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;
+    }
+
+    .result-card { margin-top: 24px; border-radius: 12px; padding: 24px; display: none; border: 1.5px solid; }
+    .result-card.fake { background: #fff5f5; border-color: #fca5a5; }
+    .result-card.real { background: #f0fdf4; border-color: #86efac; }
+
+    .result-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .result-icon { font-size: 2rem; }
+    .result-label { font-size: 1.4rem; font-weight: 700; }
+    .result-card.fake .result-label { color: #dc2626; }
+    .result-card.real .result-label { color: #16a34a; }
+    .result-desc { font-size: 0.85rem; color: #6b7280; }
+
+    .confidence-wrap { margin-bottom: 14px; }
+    .confidence-row { display: flex; justify-content: space-between; font-size: 0.82rem; color: #6b7280; margin-bottom: 6px; }
+    .confidence-row span:last-child { font-weight: 600; color: #1a1a2e; }
+    .bar-bg { background: #e5e7eb; border-radius: 99px; height: 7px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; width: 0%; transition: width 1s cubic-bezier(0.22, 1, 0.36, 1); }
+    .result-card.fake .bar-fill { background: #ef4444; }
+    .result-card.real .bar-fill { background: #22c55e; }
+
+    .preview { font-size: 0.8rem; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 14px; margin-top: 4px; line-height: 1.6; font-style: italic; }
+
+    .tech-stack { margin-top: 24px; text-align: center; font-size: 0.78rem; color: #9ca3af; }
+    .tech-stack span { display: inline-block; background: #f1f5f9; border-radius: 20px; padding: 3px 10px; margin: 3px; color: #475569; font-weight: 500; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔍</div>
+  <h1>Fake News <span>Detector</span></h1>
+  <p class="subtitle">Powered by Machine Learning · TF-IDF + Logistic Regression + NewsAPI</p>
+</header>
+
+<div class="card">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('text', this)">✏️ Paste Text</button>
+    <button class="tab" onclick="switchTab('file', this)">📄 Upload File</button>
+    <button class="tab" onclick="switchTab('live', this)">🌍 Live News</button>
+  </div>
+
+  <!-- Text Tab -->
+  <div class="tab-content active" id="tab-text">
+    <label>Enter News Article or Headline</label>
+    <textarea id="newsText" placeholder="Paste any news article or headline here..."></textarea>
+    <div class="error-msg" id="errorMsg1"></div>
+    <button class="btn" onclick="analyze()" id="analyzeBtn">Analyze Article</button>
+    <div class="loading" id="loading1"><span class="spinner"></span> Analyzing...</div>
+    <div class="result-card" id="resultCard">
+      <div class="result-top">
+        <div class="result-icon" id="resultIcon"></div>
+        <div>
+          <div class="result-label" id="resultLabel"></div>
+          <div class="result-desc" id="resultDesc"></div>
+        </div>
+      </div>
+      <div class="confidence-wrap">
+        <div class="confidence-row"><span>Confidence</span><span id="confidenceText"></span></div>
+        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+      </div>
+      <div class="preview" id="previewText"></div>
+    </div>
+  </div>
+
+  <!-- File Tab -->
+  <div class="tab-content" id="tab-file">
+    <label>Upload a News File (.txt)</label>
+    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-icon">📂</div>
+      <p><strong>Click to browse</strong> or drag & drop your file here</p>
+      <p style="margin-top:4px;">Only .txt files supported</p>
+      <div class="file-selected" id="fileName"></div>
+    </div>
+    <input type="file" id="fileInput" accept=".txt" onchange="handleFile(this)"/>
+    <div class="error-msg" id="errorMsg2"></div>
+    <button class="btn" onclick="analyzeFile()" id="analyzeFileBtn">Analyze File</button>
+    <div class="loading" id="loading2"><span class="spinner"></span> Analyzing...</div>
+    <div class="result-card" id="resultCard2">
+      <div class="result-top">
+        <div class="result-icon" id="resultIcon2"></div>
+        <div>
+          <div class="result-label" id="resultLabel2"></div>
+          <div class="result-desc" id="resultDesc2"></div>
+        </div>
+      </div>
+      <div class="confidence-wrap">
+        <div class="confidence-row"><span>Confidence</span><span id="confidenceText2"></span></div>
+        <div class="bar-bg"><div class="bar-fill" id="barFill2"></div></div>
+      </div>
+      <div class="preview" id="previewText2"></div>
+    </div>
+  </div>
+
+  <!-- Live News Tab -->
+  <div class="tab-content" id="tab-live">
+    <label>Search Live News by Topic</label>
+    <div class="search-wrap">
+      <input class="search-input" id="searchTopic" placeholder="e.g. NEET, Election, Climate, AI..."/>
+      <button class="search-btn" onclick="searchNews()" id="searchBtn">🔍 Search</button>
+    </div>
+    <div class="error-msg" id="errorMsg3"></div>
+    <div class="loading" id="loading3"><span class="spinner"></span> Fetching live news...</div>
+    <div class="news-results" id="newsResults"></div>
+  </div>
+</div>
+
+<div class="tech-stack">
+  <span>Python</span><span>Flask</span><span>Scikit-learn</span><span>TF-IDF</span><span>NumPy</span><span>Pandas</span><span>NewsAPI</span>
+</div>
+
+<script>
+  let selectedFile = null;
+
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  }
+
+  function handleFile(input) {
+    selectedFile = input.files[0];
+    if (selectedFile) document.getElementById('fileName').textContent = '✅ ' + selectedFile.name;
+  }
+
+  const ua = document.getElementById('uploadArea');
+  ua.addEventListener('dragover', e => { e.preventDefault(); ua.classList.add('dragover'); });
+  ua.addEventListener('dragleave', () => ua.classList.remove('dragover'));
+  ua.addEventListener('drop', e => {
+    e.preventDefault(); ua.classList.remove('dragover');
+    selectedFile = e.dataTransfer.files[0];
+    if (selectedFile) document.getElementById('fileName').textContent = '✅ ' + selectedFile.name;
+  });
+
+  async function analyze() {
+    const btn = document.getElementById('analyzeBtn');
+    const loading = document.getElementById('loading1');
+    const errorMsg = document.getElementById('errorMsg1');
+    errorMsg.style.display = 'none';
+    document.getElementById('resultCard').style.display = 'none';
+    const text = document.getElementById('newsText').value.trim();
+    if (!text) { errorMsg.textContent = '⚠️ Please enter some news text first.'; errorMsg.style.display = 'block'; return; }
+    const formData = new FormData();
+    formData.append('news_text', text);
+    btn.disabled = true; loading.style.display = 'block';
+    try {
+      const res = await fetch('/predict', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.error) { errorMsg.textContent = '⚠️ ' + data.error; errorMsg.style.display = 'block'; return; }
+      showResult(data, 'resultCard', 'resultIcon', 'resultLabel', 'resultDesc', 'confidenceText', 'barFill', 'previewText');
+    } catch { errorMsg.textContent = '⚠️ Could not connect to server.'; errorMsg.style.display = 'block'; }
+    finally { btn.disabled = false; loading.style.display = 'none'; }
+  }
+
+  async function analyzeFile() {
+    const btn = document.getElementById('analyzeFileBtn');
+    const loading = document.getElementById('loading2');
+    const errorMsg = document.getElementById('errorMsg2');
+    errorMsg.style.display = 'none';
+    document.getElementById('resultCard2').style.display = 'none';
+    if (!selectedFile) { errorMsg.textContent = '⚠️ Please select a .txt file first.'; errorMsg.style.display = 'block'; return; }
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    btn.disabled = true; loading.style.display = 'block';
+    try {
+      const res = await fetch('/predict', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.error) { errorMsg.textContent = '⚠️ ' + data.error; errorMsg.style.display = 'block'; return; }
+      showResult(data, 'resultCard2', 'resultIcon2', 'resultLabel2', 'resultDesc2', 'confidenceText2', 'barFill2', 'previewText2');
+    } catch { errorMsg.textContent = '⚠️ Could not connect to server.'; errorMsg.style.display = 'block'; }
+    finally { btn.disabled = false; loading.style.display = 'none'; }
+  }
+
+  function showResult(data, cardId, iconId, labelId, descId, confId, barId, previewId) {
+    const card = document.getElementById(cardId);
+    const isFake = data.label === 'FAKE';
+    card.className = 'result-card ' + (isFake ? 'fake' : 'real');
+    document.getElementById(iconId).textContent = isFake ? '🚨' : '✅';
+    document.getElementById(labelId).textContent = data.label + ' NEWS';
+    document.getElementById(descId).textContent = 'Classified as ' + data.label.toLowerCase() + ' news.';
+    document.getElementById(confId).textContent = data.confidence + '%';
+    document.getElementById(previewId).textContent = '"' + data.text_preview + '"';
+    card.style.display = 'block';
+    setTimeout(() => { document.getElementById(barId).style.width = data.confidence + '%'; }, 100);
+  }
+
+  async function searchNews() {
+    const btn = document.getElementById('searchBtn');
+    const loading = document.getElementById('loading3');
+    const errorMsg = document.getElementById('errorMsg3');
+    const results = document.getElementById('newsResults');
+    errorMsg.style.display = 'none';
+    results.innerHTML = '';
+    const topic = document.getElementById('searchTopic').value.trim();
+    if (!topic) { errorMsg.textContent = '⚠️ Please enter a topic to search.'; errorMsg.style.display = 'block'; return; }
+    btn.disabled = true; loading.style.display = 'block';
+    try {
+      const res = await fetch('/search_news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic }) });
+      const data = await res.json();
+      if (data.error) { errorMsg.textContent = '⚠️ ' + data.error; errorMsg.style.display = 'block'; return; }
+      data.articles.forEach(article => {
+        const isFake = article.label === 'FAKE';
+        const div = document.createElement('div');
+        div.className = 'news-item ' + (isFake ? 'fake' : 'real');
+        div.innerHTML = `
+          <div class="news-top">
+            <div class="news-title"><a href="${article.url}" target="_blank">${article.title}</a></div>
+            <span class="news-badge ${isFake ? 'fake' : 'real'}">${isFake ? '🚨 FAKE' : '✅ REAL'}</span>
+          </div>
+          <div class="news-meta"><span>📰 ${article.source}</span><span>Confidence: ${article.confidence}%</span></div>
+          <div class="news-desc">${article.description}</div>
+          <div class="confidence-mini">
+            <div class="bar-bg-mini"><div class="bar-fill-mini" style="width:0%" data-width="${article.confidence}"></div></div>
+            <span class="conf-text">${article.confidence}%</span>
+          </div>`;
+        results.appendChild(div);
+      });
+      setTimeout(() => {
+        document.querySelectorAll('.bar-fill-mini').forEach(bar => { bar.style.width = bar.getAttribute('data-width') + '%'; });
+      }, 100);
+    } catch { errorMsg.textContent = '⚠️ Could not connect to server.'; errorMsg.style.display = 'block'; }
+    finally { btn.disabled = false; loading.style.display = 'none'; }
+  }
+
+  document.getElementById('searchTopic').addEventListener('keypress', e => { if (e.key === 'Enter') searchNews(); });
+</script>
+</body>
+</html>
